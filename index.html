@@ -140,13 +140,8 @@ dialog img{max-width:100%;max-height:70vh;display:block;margin:0 auto 12px;borde
 <div class="shell">
   <div class="demo">
     <div class="brand"><span class="logo">B</span>Brodarlar Hisobi</div>
-    <div class="seg" id="mode" aria-label="Ilova">
-      <button data-app="user">Brodar</button>
-      <button data-app="main">Admin</button>
-    </div>
   </div>
   <main id="view"><div class="card" style="text-align:center">Yuklanmoqda…</div></main>
-  <p class="foot" id="foot">Namuna ma’lumotlar bilan · hozircha faqat shu brauzerda saqlanadi · <button class="link" id="reset" style="min-height:0;font-size:13px">namunaga qaytarish</button></p>
 </div>
 <nav class="tab" id="tab" hidden></nav>
 <dialog id="pic"><img id="picImg" alt="Chek rasmi"><button class="btn ghost" id="picClose">Yopish</button></dialog>
@@ -195,7 +190,7 @@ function sample(){
 }
 
 /* ---------- holat ---------- */
-let S,me=null,adm=false,ready=!CLOUD,uid=null,authAdmin=false,adminFirst=false;
+let S,me=null,adm=false,ready=!CLOUD,uid=null;
 if(CLOUD){S={card:null,goal:null,tx:[],users:{},colors:{}}}
 else{
   try{S=JSON.parse(get(KEY))}catch(e){}
@@ -207,8 +202,7 @@ else{
 }
 let warned=false;
 const save=()=>{if(CLOUD)return;if(!put(KEY,JSON.stringify(S))&&!warned){warned=true;setTimeout(()=>toast('Diqqat: bu oynada ma’lumotlar saqlanmaydi'),5200)}};
-let app=CLOUD?'user':(get(KEY+'.app')==='main'?'main':'user');
-const h0=location.hash.slice(1);if(!CLOUD&&(h0==='main'||h0==='user'))app=h0;
+let app='user';
 const tabs={user:[['home','Bosh','home'],['pay','O‘tkazish','send'],['rank','Reyting','cup'],['hist','Tarix','clock']],
             main:[['home','Bosh','home'],['add','Kiritish','plus'],['people','Odamlar','users'],['hist','Tarix','clock']]};
 const cur={user:'home',main:'home'};
@@ -268,17 +262,16 @@ const outBtn=`<button class="pill" id="out" style="border:0;color:#fff;cursor:po
 const bankHTML=label=>{const c=card();return `<div class="bank"><div class="row between"><span class="chip"></span><small>${esc(c.own)}</small></div><div><small>${label}</small><div class="num">${c.num?esc(c.num):'Admin hali karta kiritmagan'}</div></div></div>`};
 
 /* ---------- ko‘rinishlar ---------- */
-function authView(admin){const first=admin&&(CLOUD?adminFirst:!S.admin),up=!admin&&mode==='up';
-  return `<div class="auth v"><div class="hero"><div class="logo">B</div><h1>${admin?'Admin panel':'Xush kelibsiz'}</h1><div style="opacity:.85">${admin?(first?'Birinchi kirish: admin parolini o‘rnating':'Parolni kiriting'):'Brodarlar Hisobiga kiring'}</div></div>
-  <div class="card">${admin?'':`<div class="seg" style="margin-bottom:14px"><button type="button" data-m="in" aria-pressed="${!up}" style="flex:1">Kirish</button><button type="button" data-m="up" aria-pressed="${up}" style="flex:1">Ro‘yxatdan o‘tish</button></div>`}
-  <form id="${admin?'fAdm':'fLogin'}">
-    ${admin?'':'<label>Login (ism va familiya)<input id="lgName" required maxlength="40" autocomplete="username" placeholder="Masalan: Aziz Karimov"></label>'}
-    <label>Parol<input id="lgPw" type="password" required autocomplete="${up||first?'new-password':'current-password'}"></label>
-    ${first||up?'<label>Parolni takrorlang<input id="lgPw2" type="password" required autocomplete="new-password"></label>':''}
+function authView(){const up=mode==='up';
+  return `<div class="auth v"><div class="hero"><div class="logo">B</div><h1>Xush kelibsiz</h1><div style="opacity:.85">Brodarlar Hisobiga kiring</div></div>
+  <div class="card"><div class="seg" style="margin-bottom:14px"><button type="button" data-m="in" aria-pressed="${!up}" style="flex:1">Kirish</button><button type="button" data-m="up" aria-pressed="${up}" style="flex:1">Ro‘yxatdan o‘tish</button></div>
+  <form id="fLogin">
+    <label>Login<input id="lgName" required maxlength="40" autocomplete="username" placeholder="Masalan: Aziz"></label>
+    <label>Parol<input id="lgPw" type="password" required autocomplete="${up?'new-password':'current-password'}"></label>
+    ${up?'<label>Parolni takrorlang<input id="lgPw2" type="password" required autocomplete="new-password"></label>':''}
     <p class="err" id="lgErr" hidden></p>
-    <button class="btn">${first?'Parolni saqlash':up?'Ro‘yxatdan o‘tish':'Kirish'}</button>
-  </form><p class="mut" style="margin:12px 0 0">${admin?(first?'Bu parolni brodarlarga bermang.':''):'Bir marta kirasiz — keyin eslab qolinadi. Ismingiz reytingda shu ko‘rinishda chiqadi.'}</p>
-  ${CLOUD?(admin?`<div class="row between" style="margin-top:6px"><button class="link" data-auth="user">← Orqaga</button><button class="link" data-first="${first?0:1}">${first?'Admin parolim bor':'Birinchi marta o‘rnatish'}</button></div>`:'<button class="link" data-auth="admin" style="margin-top:6px">Admin sifatida kirish</button>'):''}</div></div>`}
+    <button class="btn">${up?'Ro‘yxatdan o‘tish':'Kirish'}</button>
+  </form><p class="mut" style="margin:12px 0 0">Bir marta kirasiz — keyin eslab qolinadi. Ismingiz reytingda shu ko‘rinishda chiqadi.</p></div></div>`}
 
 function userView(B){
   const my=S.tx.filter(t=>t.type!=='out'&&t.person===me);
@@ -331,15 +324,12 @@ function adminView(B){
 }
 
 function render(){
-  $('mode').hidden=CLOUD;$('foot').hidden=CLOUD;
-  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.app===app);
   if(!ready){$('view').innerHTML='<div class="card" style="text-align:center">Yuklanmoqda…</div>';$('tab').hidden=true;return}
-  if(CLOUD)app=adm?'main':'user';
+  app=adm?'main':'user';
   const B=balances();
   if(!(app==='main'?adm:me)){
-    const showAdmin=CLOUD?authAdmin:app==='main';
     if(CLOUD&&uid&&!adm&&!me){$('view').innerHTML='<div class="card" style="text-align:center">Yuklanmoqda…</div>';$('tab').hidden=true;return}
-    $('view').innerHTML=authView(showAdmin);$('tab').hidden=true;bindForms();return}
+    $('view').innerHTML=authView();$('tab').hidden=true;bindForms();return}
   $('view').innerHTML=app==='main'?adminView(B):userView(B);
   const pc=S.tx.filter(t=>t.status==='pending').length;
   $('tab').hidden=false;
@@ -376,15 +366,17 @@ const D={
   async login(n,pw){
     if(!CLOUD){const u=S.users[n.toLowerCase()];if(!u||await hash(pw,u.salt)!==u.hash)throw {code:'auth/invalid-credential'};me=u.name;put(KEY+'.me',me);return}
     await F.signInWithEmailAndPassword(F.auth,await emailOf(n),pw)},
-  async adminIn(pw,first){
+  async adminIn(pw){
     if(!CLOUD){if(!S.admin){const sl=salt();S.admin={salt:sl,hash:await hash(pw,sl)};save()}else if(await hash(pw,S.admin.salt)!==S.admin.hash)throw {code:'auth/invalid-credential'};adm=true;put(KEY+'.adm','1');return}
-    if(first)await F.createUserWithEmailAndPassword(F.auth,ADMIN_EMAIL,pw);else await F.signInWithEmailAndPassword(F.auth,ADMIN_EMAIL,pw)},
-  async logout(){if(!CLOUD){if(app==='main'){adm=false;put(KEY+'.adm',null)}else{me=null;put(KEY+'.me',null)}return}
+    try{await F.signInWithEmailAndPassword(F.auth,ADMIN_EMAIL,pw)}
+    catch(e){const c=e&&e.code||'';if(!/invalid-credential|user-not-found|invalid-login/.test(c))throw e;
+      try{await F.createUserWithEmailAndPassword(F.auth,ADMIN_EMAIL,pw)}catch(e2){throw (e2&&e2.code||'').includes('email-already-in-use')?{code:'auth/invalid-credential'}:e2}}},
+  async logout(){if(!CLOUD){if(adm){adm=false;put(KEY+'.adm',null)}else{me=null;put(KEY+'.me',null)}return}
     await F.signOut(F.auth)}
 };
 const authMsg=e=>{const c=e&&e.code||'';
-  if(c.includes('email-already-in-use'))return authAdmin?'Admin paroli allaqachon o‘rnatilgan. "Admin parolim bor" ni bosing.':'Bu login band. "Kirish" ni tanlang.';
-  if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-login'))return authAdmin||app==='main'?'Parol noto‘g‘ri.':'Login yoki parol noto‘g‘ri.';
+  if(c.includes('email-already-in-use'))return 'Bu login band. "Kirish" ni tanlang.';
+  if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-login'))return 'Login yoki parol noto‘g‘ri.';
   if(c.includes('weak-password'))return 'Parol kamida 6 belgi bo‘lsin.';
   if(c.includes('too-many-requests'))return 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.';
   if(c.includes('network'))return 'Internet aloqasini tekshiring.';
@@ -429,13 +421,10 @@ const addUndo=async(t,msg)=>{const id=await busy(()=>D.addTx(t));toast(msg,async
 
 function bindForms(){
   onSend('fLogin',async()=>{const n=norm($('lgName').value),pw=$('lgPw').value;if(!n)return;
-    if(mode==='up'){if(n.toLowerCase()==='admin')return err('Bu login band.');if(pw.length<6)return err('Parol kamida 6 belgi bo‘lsin.');if(pw!==$('lgPw2').value)return err('Parollar bir xil emas.')}
-    try{mode==='up'?await D.register(n,pw):await D.login(n,pw)}catch(e){return err(authMsg(e))}
-    cur.user='home';render()});
-  onSend('fAdm',async()=>{const pw=$('lgPw').value,first=CLOUD?adminFirst:!S.admin;
-    if(first){if(pw.length<6)return err('Parol kamida 6 belgi bo‘lsin.');if(pw!==$('lgPw2').value)return err('Parollar bir xil emas.')}
-    try{await D.adminIn(pw,first)}catch(e){return err(authMsg(e))}
-    authAdmin=false;cur.main='home';render()});
+    const isAdm=n.toLowerCase()==='rich';
+    if(mode==='up'){if(isAdm||n.toLowerCase()==='admin')return err('Bu login band.');if(pw.length<6)return err('Parol kamida 6 belgi bo‘lsin.');if(pw!==$('lgPw2').value)return err('Parollar bir xil emas.')}
+    try{if(isAdm&&mode==='in'){if(pw.length<6)throw {code:'auth/invalid-credential'};await D.adminIn(pw);cur.main='home'}else{mode==='up'?await D.register(n,pw):await D.login(n,pw);cur.user='home'}}catch(e){return err(authMsg(e))}
+    render()});
   onSend('fPay',async()=>{const a=+$('payAmt').value;if(!(a>=1000))return;const img=await shrink($('payImg').files[0]);
     const note=$('payNote').value.trim();
     await addUndo({type:'tr',person:me,uid:CLOUD?uid:undefined,amount:a,app:'user',note,status:'pending',img},'Yuborildi — admin tasdiqlashini kuting');
@@ -448,11 +437,8 @@ function bindForms(){
 
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  if(d.app){app=d.app;q='';put(KEY+'.app',app);try{history.replaceState(null,'','#'+app)}catch(x){}render();return}
   if(d.tab||d.go){cur[app]=d.tab||d.go;q='';render();scrollTo(0,0);return}
   if(d.m){mode=d.m;render();return}
-  if(d.auth){authAdmin=d.auth==='admin';adminFirst=false;render();return}
-  if(d.first){adminFirst=d.first==='1';render();return}
   if(d.st){stf=d.st;render();return}
   if(d.add){addf=d.add;render();return}
   if(d.edit){cur.main='add';addf=d.edit;render();scrollTo(0,0);return}
@@ -460,20 +446,18 @@ document.addEventListener('click',async e=>{
   if(d.pic){try{const src=await D.receipt(d.pic);if(src){$('picImg').src=src;open($('pic'))}else toast('Chek topilmadi')}catch(x){toast('Chekni ochib bo‘lmadi')}return}
   if(d.ok||d.no){const id=d.ok||d.no;await busy(()=>D.setStatus(id,d.ok?'ok':'no'));toast(d.ok?'Tasdiqlandi — balansga qo‘shildi':'Rad etildi',()=>D.setStatus(id,'pending'));return}
   if(d.del){const x=await busy(()=>D.delTx(d.del));if(x)toast('O‘chirildi',()=>D.restoreTx(x));return}
-  if(t.id==='out'){await busy(()=>D.logout());mode='in';authAdmin=false;render();toast('Chiqdingiz');return}
+  if(t.id==='out'){await busy(()=>D.logout());mode='in';render();toast('Chiqdingiz');return}
   if(t.id==='copyNum'){const v=card().num.replace(/\s/g,'');try{await navigator.clipboard.writeText(v);toast('Nusxalandi: '+v)}catch(x){toast('Nusxalab bo‘lmadi — raqamni qo‘lda yozing')}return}
   if(t.id==='picClose'){shut($('pic'));return}
   if(t.id==='pickColor'){const mine=colorOf(me),used=new Set(members().filter(n=>n!==me).map(colorOf)),full=used.size>=PAL.length;
     $('pal').innerHTML=PAL.map((c,k)=>`<button data-color="${c}" style="background:${c}" aria-label="Rang ${k+1}${used.has(c)?' (band)':''}" aria-pressed="${c===mine}" ${used.has(c)&&!full?'disabled':''}></button>`).join('');open($('colors'));return}
   if(d.color){const old=colorOf(me);shut($('colors'));await busy(()=>D.setColor(d.color));toast('Rangingiz saqlandi',()=>D.setColor(old));return}
   if(t.id==='colClose'){shut($('colors'));return}
-  if(t.id==='reset'&&!CLOUD){const old=S;S={...sample(),users:S.users,admin:S.admin,colors:S.colors};save();render();toast('Namuna tiklandi',()=>{S=old;save();render()})}
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;render();const n=$('q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}
 });
 document.addEventListener('change',e=>{if(e.target.id==='payImg'){const f=e.target.files[0];$('fileTxt').textContent=f?f.name:'Chek rasmini qo‘shish (ixtiyoriy)'}});
-window.addEventListener('hashchange',()=>{if(CLOUD)return;const h=location.hash.slice(1);if(h==='main'||h==='user'){app=h;render()}});
 render();
 if(CLOUD)cloudInit();
 }
