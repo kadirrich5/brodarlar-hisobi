@@ -12,16 +12,32 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Foydalanuvchilar: ism va rang
+    function okName(n) { return n is string && n.size() >= 2 && n.size() <= 40 && !n.matches('.*\\s.*'); }
+    function ownsLogin(n) { return get(/databases/$(database)/documents/logins/$(n.lower())).data.uid == request.auth.uid; }
+
+    // Loginlar: login -> ichki email. Kirish uchun hamma bitta loginni o'qiy oladi, ro'yxatini emas.
+    match /logins/{id} {
+      allow get: if true;
+      allow list, update: if false;
+      allow create: if signed() && !isAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && okName(id) && id == id.lower() && !(id in ['rich', 'admin']);
+      allow delete: if isAdmin() || (signed() && resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name.lower() != id);
+    }
+
+    // Foydalanuvchilar: ism (login) va rang
     match /users/{uid} {
       allow read: if signed();
       allow create: if signed() && request.auth.uid == uid && !isAdmin()
         && request.resource.data.keys().hasOnly(['name', 'color', 'at'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+        && okName(request.resource.data.name) && ownsLogin(request.resource.data.name)
         && request.resource.data.color is string && request.resource.data.color.size() <= 9;
       allow update: if signed() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['color'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['color', 'name'])
+        && okName(request.resource.data.name) && ownsLogin(request.resource.data.name)
         && request.resource.data.color is string && request.resource.data.color.size() <= 9;
       allow delete: if isAdmin();
     }
