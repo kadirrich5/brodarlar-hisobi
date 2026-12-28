@@ -293,12 +293,18 @@ function authView(){const up=mode==='up';
     <button class="btn">${up?'Ro‘yxatdan o‘tish':'Kirish'}</button>
   </form><p class="mut" style="margin:12px 0 0">Bir marta kirasiz — keyin eslab qolinadi. Login va parol bo‘sh joysiz yoziladi.</p></div></div>`}
 
+function instCard(){let body;
+  if(standalone)body='<div class="mut">Ilova telefoningizga o‘rnatilgan ✓</div>';
+  else if(instEv)body='<div class="mut" style="margin-bottom:12px">Bosh ekranda belgi bo‘lib turadi, brauzersiz ochiladi.</div><button class="btn" id="instBtn2">📲 Ilovani o‘rnatish</button>';
+  else if(ios)body='<div class="mut">Safari’da pastdagi <b>⬆️ Ulashish</b> tugmasini bosing va <b>“Bosh ekranga qo‘shish”</b> ni tanlang.</div>';
+  else body='<div class="mut">Chrome menyusini (<b>⋮</b>) oching va <b>“Ilovani o‘rnatish”</b> yoki <b>“Bosh ekranga qo‘shish”</b> ni bosing.</div>';
+  return `<div class="card"><h3>Ilovani o‘rnatish</h3>${body}</div>`}
 const adminLogin=()=>S.adminLogin||'rich';
 const profView=(name,note)=>`<div class="v"><div class="row between"><h2 style="margin:0">Sozlamalar</h2><button class="link" data-go="home">← Orqaga</button></div>
     <div class="card" style="margin-top:12px"><h3>Loginni o‘zgartirish</h3><form id="fName"><label>Yangi login<input id="pfName" required minlength="2" maxlength="40" autocomplete="username" value="${esc(name)}"></label><p class="err" hidden></p><button class="btn">Loginni saqlash</button></form>
       <p class="mut" style="margin:10px 0 0">${note}</p></div>
     <div class="card"><h3>Parolni o‘zgartirish</h3><form id="fPass"><label>Hozirgi parol<input id="pfOld" type="password" required autocomplete="current-password"></label><label>Yangi parol<input id="pfNew" type="password" required autocomplete="new-password"></label><label>Yangi parolni takrorlang<input id="pfNew2" type="password" required autocomplete="new-password"></label><p class="err" hidden></p><button class="btn">Parolni saqlash</button></form></div>
-    <div class="card row between"><div><h3 style="margin:0">Hisobdan chiqish</h3><div class="mut">Qayta kirish uchun login va parol kerak bo‘ladi</div></div><button class="btn no" id="out" style="width:auto;padding:0 18px">${ic('out')} Chiqish</button></div></div>`;
+    ${instCard()}</div>`;
 function userView(B){
   const my=S.tx.filter(t=>t.type!=='out'&&t.person===me);
   const tot=k=>my.filter(t=>stOf(t)===k).reduce((a,t)=>a+t.amount,0);
@@ -550,12 +556,14 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!ge
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!!window.AndroidClip;
 let instEv=null;const instHide=()=>{$('inst').hidden=true};
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!standalone&&get(KEY+'.instX')!=='1')$('inst').hidden=false;if(cur[app]==='prof')render()});
 if(!standalone&&get(KEY+'.instX')!=='1'){
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('inst').hidden=false});
+  
   if(ios){$('instTxt').textContent='Safari’da ⬆️ Ulashish → “Bosh ekranga qo‘shish”';$('instBtn').hidden=true;$('inst').hidden=false}
 }
-addEventListener('appinstalled',()=>{instHide();toast('Ilova o‘rnatildi')});
+addEventListener('appinstalled',()=>{instHide();toast('Ilova o‘rnatildi');if(cur[app]==='prof')render()});
 $('instBtn').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')instHide()});
+document.addEventListener('click',async e=>{if(e.target.closest('#instBtn2')&&instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')instHide();render()}});
 $('instX').addEventListener('click',()=>{put(KEY+'.instX','1');instHide()});
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
