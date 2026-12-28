@@ -1,13 +1,9 @@
-// Firebase kalitlari. Firebase konsolidagi "firebaseConfig" bo'lagini shu yerga qo'ying.
-// Bo'sh qolsa, sayt namuna rejimida ishlaydi (ma'lumot faqat shu brauzerda).
-window.FB_CONFIG = null;
-/* Misol:
+// Firebase kalitlari (bu kalitlar ochiq bo'lishi mumkin: ma'lumotlarni xavfsizlik qoidalari himoya qiladi)
 window.FB_CONFIG = {
-  apiKey: "...",
-  authDomain: "....firebaseapp.com",
-  projectId: "...",
-  storageBucket: "....appspot.com",
-  messagingSenderId: "...",
-  appId: "..."
+  "apiKey": "AIzaSyB3CUbb0ySwN-Hkg3HZNMkJ90_qdK_LzeY",
+  "authDomain": "brodarlar-hisobi.firebaseapp.com",
+  "projectId": "brodarlar-hisobi",
+  "storageBucket": "brodarlar-hisobi.firebasestorage.app",
+  "messagingSenderId": "1096745885762",
+  "appId": "1:1096745885762:web:9a622e532b117f476bcddb"
 };
-*/
