@@ -1,0 +1,56 @@
+rules_version = '2';
+// Brodarlar Hisobi — Firestore xavfsizlik qoidalari
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function isAdmin() { return signed() && request.auth.token.email == 'admin@brodarlar.app'; }
+    function userName() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name; }
+
+    // Karta va maqsad: hamma o'qiydi, faqat admin o'zgartiradi
+    match /settings/{id} {
+      allow read: if signed();
+      allow write: if isAdmin();
+    }
+
+    // Foydalanuvchilar: ism va rang
+    match /users/{uid} {
+      allow read: if signed();
+      allow create: if signed() && request.auth.uid == uid && !isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'color', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+        && request.resource.data.color is string && request.resource.data.color.size() <= 9;
+      allow update: if signed() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['color'])
+        && request.resource.data.color is string && request.resource.data.color.size() <= 9;
+      allow delete: if isAdmin();
+    }
+
+    // To'lovlar: hamma o'qiydi (reyting uchun). Brodar faqat o'z nomidan
+    // "kutilmoqda" holatidagi to'lov qo'sha oladi. Tasdiqlash va o'chirish — faqat admin.
+    match /tx/{id} {
+      allow read: if signed();
+      allow create: if isAdmin() || (signed()
+        && request.resource.data.keys().hasOnly(['type', 'person', 'uid', 'amount', 'note', 'status', 'at', 'hasImg', 'app'])
+        && request.resource.data.type == 'tr'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.person == userName()
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 1000 && request.resource.data.amount <= 100000000
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200);
+      allow update, delete: if isAdmin();
+    }
+
+    // Chek rasmlari: faqat egasi va admin ko'radi
+    match /receipts/{id} {
+      allow read: if isAdmin() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['img', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/tx/$(id)).data.uid == request.auth.uid
+        && request.resource.data.img is string && request.resource.data.img.size() < 900000;
+      allow delete: if isAdmin();
+    }
+  }
+}
