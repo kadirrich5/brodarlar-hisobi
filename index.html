@@ -293,12 +293,11 @@ function authView(){const up=mode==='up';
     <button class="btn">${up?'Ro‘yxatdan o‘tish':'Kirish'}</button>
   </form><p class="mut" style="margin:12px 0 0">Bir marta kirasiz — keyin eslab qolinadi. Login va parol bo‘sh joysiz yoziladi.</p></div></div>`}
 
-function instCard(){let body;
-  if(standalone)body='<div class="mut">Ilova telefoningizga o‘rnatilgan ✓</div>';
-  else if(instEv)body='<div class="mut" style="margin-bottom:12px">Bosh ekranda belgi bo‘lib turadi, brauzersiz ochiladi.</div><button class="btn" id="instBtn2">📲 Ilovani o‘rnatish</button>';
-  else if(ios)body='<div class="mut">Safari’da pastdagi <b>⬆️ Ulashish</b> tugmasini bosing va <b>“Bosh ekranga qo‘shish”</b> ni tanlang.</div>';
-  else body='<div class="mut">Chrome menyusini (<b>⋮</b>) oching va <b>“Ilovani o‘rnatish”</b> yoki <b>“Bosh ekranga qo‘shish”</b> ni bosing.</div>';
-  return `<div class="card"><h3>Ilovani o‘rnatish</h3>${body}</div>`}
+function instCard(){
+  if(standalone)return '<div class="card"><h3>Ilovani o‘rnatish</h3><div class="mut">Ilova telefoningizga o‘rnatilgan ✓</div></div>';
+  const how=ios?'iPhone’da: Safari’da pastdagi <b>⬆️ Ulashish</b> tugmasini bosing va <b>“Bosh ekranga qo‘shish”</b> ni tanlang.'
+    :'Brauzer menyusini (<b>⋮</b>) oching va <b>“Ilovani o‘rnatish”</b> yoki <b>“Bosh ekranga qo‘shish”</b> ni bosing. Telegram ichida ochilgan bo‘lsa, avval <b>“Brauzerda ochish”</b> ni tanlang.';
+  return `<div class="card"><h3>Ilovani o‘rnatish</h3><div class="mut" style="margin-bottom:12px">Bosh ekranda belgi bo‘lib turadi, brauzersiz ochiladi.</div><button class="btn" id="instBtn2">📲 Ilovani o‘rnatish</button><p class="mut" id="instHow" hidden style="margin:12px 0 0;padding:12px;border-radius:14px;background:var(--pri-s);color:var(--ink)">${how}</p></div>`}
 const adminLogin=()=>S.adminLogin||'rich';
 const profView=(name,note)=>`<div class="v"><div class="row between"><h2 style="margin:0">Sozlamalar</h2><button class="link" data-go="home">← Orqaga</button></div>
     <div class="card" style="margin-top:12px"><h3>Loginni o‘zgartirish</h3><form id="fName"><label>Yangi login<input id="pfName" required minlength="2" maxlength="40" autocomplete="username" value="${esc(name)}"></label><p class="err" hidden></p><button class="btn">Loginni saqlash</button></form>
@@ -563,7 +562,7 @@ if(!standalone&&get(KEY+'.instX')!=='1'){
 }
 addEventListener('appinstalled',()=>{instHide();toast('Ilova o‘rnatildi');if(cur[app]==='prof')render()});
 $('instBtn').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')instHide()});
-document.addEventListener('click',async e=>{if(e.target.closest('#instBtn2')&&instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')instHide();render()}});
+document.addEventListener('click',async e=>{if(!e.target.closest('#instBtn2'))return;if(instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')instHide();render()}else{const h=$('instHow');if(h){h.hidden=false;h.scrollIntoView({behavior:'smooth',block:'center'})}}});
 $('instX').addEventListener('click',()=>{put(KEY+'.instX','1');instHide()});
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
