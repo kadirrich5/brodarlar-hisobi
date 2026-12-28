@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brodarlar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Brodarlar Hisobi</title>
 <meta name="claude:search" content="Brodarlar Hisobi: a mobile-first group money pool for a circle of friends, styled like a modern banking app with a gradient hero card, a goal ring split into colored segments per member, a podium rating and a bottom tab bar. Members register with a login and password, pick their own color, copy the admin card number, transfer in their own bank app and report the payment with a receipt photo; the admin confirms or rejects, records cash and expenses and sets the goal and card. Also called a group fund, kitty or savings tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,6 +32,7 @@ h3{font-size:15px;margin:0}
 .demo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 .thm{width:42px;height:42px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--sh)}
 .thm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.inst{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px}.inst[hidden]{display:none}.inst .logo{flex:none}.inst .x{background:none;border:0;color:var(--mut);font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
 .brand{display:flex;align-items:center;gap:8px;font-family:Unbounded,sans-serif;font-weight:600;font-size:clamp(13px,3.8vw,17px);white-space:nowrap}
 .logo{width:36px;height:36px;border-radius:12px;background:var(--hero);display:grid;place-items:center;color:#fff;font-size:15px}
 .seg{display:flex;background:var(--soft);border-radius:999px;padding:4px;gap:2px}
@@ -149,6 +157,7 @@ dialog img{max-width:100%;max-height:70vh;display:block;margin:0 auto 12px;borde
     <div class="brand"><span class="logo">B</span>Brodarlar Hisobi</div>
     <button class="thm" id="themeBtn" aria-label="Tungi rejim"></button>
   </div>
+  <div class="card inst" id="inst" hidden><span class="logo">B</span><div class="grow"><b>Ilova qilib o‘rnating</b><div class="mut" id="instTxt">Bosh ekranda belgi bo‘lib turadi</div></div><button class="btn" id="instBtn" style="width:auto;padding:0 16px">O‘rnatish</button><button class="x" id="instX" aria-label="Yopish">✕</button></div>
   <main id="view"><div class="card" style="text-align:center">Yuklanmoqda…</div></main>
 </div>
 <nav class="tab" id="tab" hidden></nav>
@@ -522,6 +531,18 @@ function setTheme(t){const dark=t?t==='dark':sysDark();if(t)document.documentEle
 setTheme(get(KEY+'.theme'));
 $('themeBtn').addEventListener('click',()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':sysDark();const t=dark?'light':'dark';put(KEY+'.theme',t);setTheme(t)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!get(KEY+'.theme'))setTheme(null)});
+/* ilova qilib o‘rnatish */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!!window.AndroidClip;
+let instEv=null;const instHide=()=>{$('inst').hidden=true};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+if(!standalone&&get(KEY+'.instX')!=='1'){
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('inst').hidden=false});
+  if(ios){$('instTxt').textContent='Safari’da ⬆️ Ulashish → “Bosh ekranga qo‘shish”';$('instBtn').hidden=true;$('inst').hidden=false}
+}
+addEventListener('appinstalled',()=>{instHide();toast('Ilova o‘rnatildi')});
+$('instBtn').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')instHide()});
+$('instX').addEventListener('click',()=>{put(KEY+'.instX','1');instHide()});
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 if(CLOUD)cloudInit();
 }
