@@ -18,7 +18,13 @@ service cloud.firestore {
     // Loginlar: login -> ichki email. Kirish uchun hamma bitta loginni o'qiy oladi, ro'yxatini emas.
     match /logins/{id} {
       allow get: if true;
-      allow list, update: if false;
+      allow list: if false;
+      // Admin o'z loginini o'zgartira oladi (faqat admin emailiga bog'langan yoki eski 'rich' belgisi)
+      allow create: if isAdmin() && (
+        (request.resource.data.keys().hasOnly(['uid', 'email']) && request.resource.data.email == 'admin@brodarlar.app'
+          && request.resource.data.uid == request.auth.uid && okName(id) && id == id.lower() && id != 'admin')
+        || (id == 'rich' && request.resource.data.keys().hasOnly(['retired']) && request.resource.data.retired == true));
+      allow update: if false;
       allow create: if signed() && !isAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'email'])
         && request.resource.data.uid == request.auth.uid
