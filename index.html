@@ -294,16 +294,17 @@ function authView(){const up=mode==='up';
   </form><p class="mut" style="margin:12px 0 0">Bir marta kirasiz — keyin eslab qolinadi. Login va parol bo‘sh joysiz yoziladi.</p></div></div>`}
 
 const adminLogin=()=>S.adminLogin||'rich';
-const profView=(name,note)=>`<div class="v"><div class="row between"><h2 style="margin:0">Login va parol</h2><button class="link" data-go="home">← Orqaga</button></div>
+const profView=(name,note)=>`<div class="v"><div class="row between"><h2 style="margin:0">Sozlamalar</h2><button class="link" data-go="home">← Orqaga</button></div>
     <div class="card" style="margin-top:12px"><h3>Loginni o‘zgartirish</h3><form id="fName"><label>Yangi login<input id="pfName" required minlength="2" maxlength="40" autocomplete="username" value="${esc(name)}"></label><p class="err" hidden></p><button class="btn">Loginni saqlash</button></form>
       <p class="mut" style="margin:10px 0 0">${note}</p></div>
-    <div class="card"><h3>Parolni o‘zgartirish</h3><form id="fPass"><label>Hozirgi parol<input id="pfOld" type="password" required autocomplete="current-password"></label><label>Yangi parol<input id="pfNew" type="password" required autocomplete="new-password"></label><label>Yangi parolni takrorlang<input id="pfNew2" type="password" required autocomplete="new-password"></label><p class="err" hidden></p><button class="btn">Parolni saqlash</button></form></div></div>`;
+    <div class="card"><h3>Parolni o‘zgartirish</h3><form id="fPass"><label>Hozirgi parol<input id="pfOld" type="password" required autocomplete="current-password"></label><label>Yangi parol<input id="pfNew" type="password" required autocomplete="new-password"></label><label>Yangi parolni takrorlang<input id="pfNew2" type="password" required autocomplete="new-password"></label><p class="err" hidden></p><button class="btn">Parolni saqlash</button></form></div>
+    <div class="card row between"><div><h3 style="margin:0">Hisobdan chiqish</h3><div class="mut">Qayta kirish uchun login va parol kerak bo‘ladi</div></div><button class="btn no" id="out" style="width:auto;padding:0 18px">${ic('out')} Chiqish</button></div></div>`;
 function userView(B){
   const my=S.tx.filter(t=>t.type!=='out'&&t.person===me);
   const tot=k=>my.filter(t=>stOf(t)===k).reduce((a,t)=>a+t.amount,0);
   const i=B.findIndex(p=>p.name===me);
   const v=cur.user;
-  if(v==='home')return `<div class="v"><div class="hero"><div class="row between"><small>Salom, ${esc(me.split(' ')[0])} · siz yuborgan</small><div class="row" style="gap:8px"><button class="swatch" id="pickColor" style="background:${colorOf(me)}" aria-label="Rangimni tanlash" title="Rangimni tanlash"></button><button class="pill" data-go="prof" style="border:0;color:#fff;cursor:pointer;min-height:36px" aria-label="Login va parol">${ic('gear')}</button>${outBtn}</div></div>
+  if(v==='home')return `<div class="v"><div class="hero"><div class="row between"><small>Salom, ${esc(me.split(' ')[0])} · siz yuborgan</small><div class="row" style="gap:8px"><button class="swatch" id="pickColor" style="background:${colorOf(me)}" aria-label="Rangimni tanlash" title="Rangimni tanlash"></button><button class="pill" data-go="prof" style="border:0;color:#fff;cursor:pointer;min-height:36px" aria-label="Sozlamalar">${ic('gear')}</button>${outBtn}</div></div>
     <div class="num">${fmt(tot('ok'))}</div><div class="pills"><span class="pill">Kutilmoqda <b>${fmt(tot('wait'))}</b></span><span class="pill">Reytingda <b>${i<0?'—':'#'+(i+1)}</b></span></div></div>
     <button class="btn lime" data-go="pay" style="margin-bottom:14px">${ic('send')} Pul o‘tkazish</button>
     ${goalCard()}${topCard(B)}
@@ -334,7 +335,7 @@ function adminView(B){
   const inc=sum(okTx),out=sum(t=>t.type==='out'),cash=sum(t=>okTx(t)&&t.type==='cash');
   const P0=S.tx.filter(t=>t.status==='pending').sort((a,b)=>a.at-b.at);
   const v=cur.main,c=card();
-  if(v==='home')return `<div class="v"><div class="hero"><div class="row between"><small>Admin · qoldiq</small><div class="row" style="gap:8px"><button class="pill" data-go="prof" style="border:0;color:#fff;cursor:pointer;min-height:36px" aria-label="Login va parol">${ic('gear')}</button>${outBtn}</div></div>
+  if(v==='home')return `<div class="v"><div class="hero"><div class="row between"><small>Admin · qoldiq</small><div class="row" style="gap:8px"><button class="pill" data-go="prof" style="border:0;color:#fff;cursor:pointer;min-height:36px" aria-label="Sozlamalar">${ic('gear')}</button>${outBtn}</div></div>
     <div class="num">${fmt(inc-out)}</div><div class="pills"><span class="pill">Yig‘ildi <b>${fmt(inc)}</b></span><span class="pill">Chiqim <b>${fmt(out)}</b></span></div></div>
     ${P0.length?`<div class="card"><div class="row between"><h2 style="margin:0">Tasdiqlash kutilmoqda</h2><span class="st wait">${P0.length}</span></div><p class="mut" style="margin:4px 0 6px">Kartangizga pul tushganini bank ilovangizdan tekshiring.</p><ul class="list pend" id="pend">${P0.map(t=>`<li>${hasImg(t)?thumb(t):av(t.person)}<div class="grow"><div class="t">${esc(t.person)}</div><div class="mut">${day(t.at)}${t.note?' · '+esc(t.note):''}${hasImg(t)?'':' · chek yo‘q'}</div></div><span class="amt">${fmt(t.amount)}</span><div class="acts"><button class="btn no" data-no="${esc(t.id)}">${ic('no')} Rad etish</button><button class="btn ok" data-ok="${esc(t.id)}">${ic('ok')} Tasdiqlash</button></div></li>`).join('')}</ul></div>`:''}
     <div class="figs"><div class="fig"><span class="mut">Naqd</span><b>${fmt(cash)}</b></div><div class="fig"><span class="mut">Karta orqali</span><b>${fmt(inc-cash)}</b></div></div>
