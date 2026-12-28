@@ -498,7 +498,7 @@ document.addEventListener('click',async e=>{
   if(d.ok||d.no){const id=d.ok||d.no;await busy(()=>D.setStatus(id,d.ok?'ok':'no'));toast(d.ok?'Tasdiqlandi — balansga qo‘shildi':'Rad etildi',()=>D.setStatus(id,'pending'));return}
   if(d.del){const x=await busy(()=>D.delTx(d.del));if(x)toast('O‘chirildi',()=>D.restoreTx(x));return}
   if(t.id==='out'){await busy(()=>D.logout());mode='in';render();toast('Chiqdingiz');return}
-  if(t.id==='copyNum'){const v=card().num.replace(/\s/g,'');try{await navigator.clipboard.writeText(v);toast('Nusxalandi: '+v)}catch(x){toast('Nusxalab bo‘lmadi — raqamni qo‘lda yozing')}return}
+  if(t.id==='copyNum'){const v=card().num.replace(/\s/g,'');try{if(window.AndroidClip)AndroidClip.copy(v);else await navigator.clipboard.writeText(v);toast('Nusxalandi: '+v)}catch(x){toast('Nusxalab bo‘lmadi — raqamni qo‘lda yozing')}return}
   if(t.id==='picClose'){shut($('pic'));return}
   if(t.id==='pickColor'){const mine=colorOf(me),used=new Set(members().filter(n=>n!==me).map(colorOf)),full=used.size>=PAL.length;
     $('pal').innerHTML=PAL.map((c,k)=>`<button data-color="${c}" style="background:${c}" aria-label="Rang ${k+1}${used.has(c)?' (band)':''}" aria-pressed="${c===mine}" ${used.has(c)&&!full?'disabled':''}></button>`).join('');open($('colors'));return}
