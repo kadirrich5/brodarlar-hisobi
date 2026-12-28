@@ -271,7 +271,7 @@ function authView(){const up=mode==='up';
     ${up?'<label>Parolni takrorlang<input id="lgPw2" type="password" required autocomplete="new-password"></label>':''}
     <p class="err" id="lgErr" hidden></p>
     <button class="btn">${up?'Ro‘yxatdan o‘tish':'Kirish'}</button>
-  </form><p class="mut" style="margin:12px 0 0">Bir marta kirasiz — keyin eslab qolinadi. Ismingiz reytingda shu ko‘rinishda chiqadi.</p></div></div>`}
+  </form><p class="mut" style="margin:12px 0 0">Bir marta kirasiz — keyin eslab qolinadi. Login va parol bo‘sh joysiz yoziladi.</p></div></div>`}
 
 function userView(B){
   const my=S.tx.filter(t=>t.type!=='out'&&t.person===me);
@@ -420,7 +420,8 @@ const shrink=f=>new Promise(res=>{if(!f)return res('');const u=URL.createObjectU
 const addUndo=async(t,msg)=>{const id=await busy(()=>D.addTx(t));toast(msg,async()=>{await D.delTx(id)})};
 
 function bindForms(){
-  onSend('fLogin',async()=>{const n=norm($('lgName').value),pw=$('lgPw').value;if(!n)return;
+  onSend('fLogin',async()=>{const n=$('lgName').value.trim(),pw=$('lgPw').value;if(!n)return;
+    if(/\s/.test(n)||/\s/.test(pw))return err('Login va parolda bo‘sh joy bo‘lmasin.');
     const isAdm=n.toLowerCase()==='rich';
     if(mode==='up'){if(isAdm||n.toLowerCase()==='admin')return err('Bu login band.');if(pw.length<6)return err('Parol kamida 6 belgi bo‘lsin.');if(pw!==$('lgPw2').value)return err('Parollar bir xil emas.')}
     try{if(isAdm&&mode==='in'){if(pw.length<6)throw {code:'auth/invalid-credential'};await D.adminIn(pw);cur.main='home'}else{mode==='up'?await D.register(n,pw):await D.login(n,pw);cur.user='home'}}catch(e){return err(authMsg(e))}
@@ -455,6 +456,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='colClose'){shut($('colors'));return}
 });
 document.addEventListener('input',e=>{
+  if(['lgName','lgPw','lgPw2'].includes(e.target.id)&&/\s/.test(e.target.value)){const el=e.target,pos=el.selectionStart-(el.value.slice(0,el.selectionStart).match(/\s/g)||[]).length;el.value=el.value.replace(/\s+/g,'');try{el.setSelectionRange(pos,pos)}catch(x){}err('Login va parolda bo‘sh joy bo‘lmasin.');return}
   if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;render();const n=$('q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}
 });
 document.addEventListener('change',e=>{if(e.target.id==='payImg'){const f=e.target.files[0];$('fileTxt').textContent=f?f.name:'Chek rasmini qo‘shish (ixtiyoriy)'}});
