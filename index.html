@@ -359,7 +359,9 @@ function adminView(B){
     return `<div class="v"><h2>Kiritish</h2><div class="tabs">${Object.entries(f).map(([k,l])=>`<button data-add="${k}" aria-pressed="${k===addf}">${l}</button>`).join('')}</div><div class="card">${forms[addf]}</div>
       <datalist id="ppl">${members().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`}
   if(v==='prof')return profView(adminLogin(),'Hozirgi admin login: <b>'+esc(adminLogin())+'</b>. Yangi loginni eslab qoling.');
-  if(v==='people')return `<div class="v"><h2>Odamlar va balanslar</h2>${rankBlock(B)}<p class="mut">Ro‘yxatdan o‘tganlar: ${Object.keys(S.users).length} kishi</p></div>`;
+  if(v==='people'){const U=Object.values(S.users).sort((a,b)=>(b.at||0)-(a.at||0)),paid=n=>(B.find(p=>p.name===n)||{total:0}).total;
+    return `<div class="v"><h2>Ro‘yxatdan o‘tganlar · ${U.length} kishi</h2><div class="card"><ul class="list">${U.map(u=>`<li>${av(u.name)}<div class="grow"><div class="t">${esc(u.name)}</div><div class="mut">${u.at?'Qo‘shildi: '+day(u.at):'Ro‘yxatdan o‘tgan'}</div></div><span class="amt ${paid(u.name)?'plus':''}">${fmt(paid(u.name))}</span></li>`).join('')||'<li class="empty">Hali hech kim ro‘yxatdan o‘tmagan</li>'}</ul></div>
+    <h2>Reyting</h2>${rankBlock(B)}</div>`}
   return `<div class="v"><h2>Kirim va chiqim tarixi</h2><div class="card"><ul class="list" id="hist">${S.tx.filter(t=>t.status!=='pending').sort((a,b)=>b.at-a.at).map(t=>txLi(t,true)).join('')||'<li class="empty">Bo‘sh</li>'}</ul></div></div>`;
 }
 
@@ -400,7 +402,7 @@ const D={
   async receipt(id){const x=S.tx.find(t=>t.id===id);if(!x)return '';if(x.img)return x.img;
     if(!CLOUD)return '';const d=await F.getDoc(F.doc(F.db,'receipts',id));return d.exists()?d.data().img:''},
   async register(n,pw){
-    if(!CLOUD){const k=n.toLowerCase();if(S.users[k])throw {code:'auth/email-already-in-use'};const sl=salt();S.users[k]={name:n,salt:sl,hash:await hash(pw,sl)};if(!S.colors[n])S.colors[n]=freeColor();save();me=n;put(KEY+'.me',me);return}
+    if(!CLOUD){const k=n.toLowerCase();if(S.users[k])throw {code:'auth/email-already-in-use'};const sl=salt();S.users[k]={name:n,salt:sl,hash:await hash(pw,sl),at:Date.now()};if(!S.colors[n])S.colors[n]=freeColor();save();me=n;put(KEY+'.me',me);return}
     const k=n.toLowerCase(),lref=F.doc(F.db,'logins',k);if((await F.getDoc(lref)).exists())throw {code:'auth/email-already-in-use'};
     const email=rid()+'@brodarlar.app';const cr=await F.createUserWithEmailAndPassword(F.auth,email,pw);
     try{await F.setDoc(lref,{uid:cr.user.uid,email})}catch(e){await cr.user.delete().catch(()=>{});throw {code:'auth/email-already-in-use'}}
@@ -462,7 +464,7 @@ async function cloudInit(){
       on(fs.collection(F.db,'tx'),s=>{rawTx=s.docs.map(d=>({id:d.id,...d.data()}));fix();if(!g1++)done();else render()});
       on(fs.doc(F.db,'settings','main'),d=>{const x=d.exists()?d.data():{};S.card=x.card||null;S.goal=x.goal||null;S.adminLogin=x.adminLogin||null;if(!g2++)done();else render()});
       on(fs.collection(F.db,'users'),s=>{S.users={};S.colors={};me=null;uidName={};
-        for(const d of s.docs){const x=d.data();S.users[x.name.toLowerCase()]={name:x.name,uid:d.id};uidName[d.id]=x.name;if(x.color)S.colors[x.name]=x.color;if(d.id===uid)me=x.name}
+        for(const d of s.docs){const x=d.data();S.users[x.name.toLowerCase()]={name:x.name,uid:d.id,at:x.at||0};uidName[d.id]=x.name;if(x.color)S.colors[x.name]=x.color;if(d.id===uid)me=x.name}
         fix();
         if(!g3++)done();else render()});
     });
