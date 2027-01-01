@@ -360,7 +360,7 @@ function adminView(B){
       <datalist id="ppl">${members().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`}
   if(v==='prof')return profView(adminLogin(),'Hozirgi admin login: <b>'+esc(adminLogin())+'</b>. Yangi loginni eslab qoling.');
   if(v==='people'){const U=Object.values(S.users).sort((a,b)=>(b.at||0)-(a.at||0)),paid=n=>(B.find(p=>p.name===n)||{total:0}).total;
-    return `<div class="v"><h2>Ro‘yxatdan o‘tganlar · ${U.length} kishi</h2><div class="card"><ul class="list">${U.map(u=>`<li>${av(u.name)}<div class="grow"><div class="t">${esc(u.name)}</div><div class="mut">${u.at?'Qo‘shildi: '+day(u.at):'Ro‘yxatdan o‘tgan'}</div></div><span class="amt ${paid(u.name)?'plus':''}">${fmt(paid(u.name))}</span></li>`).join('')||'<li class="empty">Hali hech kim ro‘yxatdan o‘tmagan</li>'}</ul></div>
+    return `<div class="v"><h2>Ro‘yxatdan o‘tganlar · ${U.length} kishi</h2><div class="card"><ul class="list">${U.map(u=>`<li>${av(u.name)}<div class="grow"><div class="t">${esc(u.name)}</div><div class="mut">${u.at?'Qo‘shildi: '+day(u.at):'Ro‘yxatdan o‘tgan'}</div></div><div style="text-align:end"><div class="amt ${paid(u.name)?'plus':''}">${fmt(paid(u.name))}</div><button class="link" data-reset="${esc(u.name)}" style="min-height:28px;font-size:13px">🔑 Parolni tiklash</button></div></li>`).join('')||'<li class="empty">Hali hech kim ro‘yxatdan o‘tmagan</li>'}</ul></div>
     <h2>Reyting</h2>${rankBlock(B)}</div>`}
   return `<div class="v"><h2>Kirim va chiqim tarixi</h2><div class="card"><ul class="list" id="hist">${S.tx.filter(t=>t.status!=='pending').sort((a,b)=>b.at-a.at).map(t=>txLi(t,true)).join('')||'<li class="empty">Bo‘sh</li>'}</ul></div></div>`;
 }
@@ -422,6 +422,11 @@ const D={
     if(kn!==ko)await F.setDoc(ref,{uid,email:ADMIN_EMAIL});
     await F.setDoc(F.doc(F.db,'settings','main'),{adminLogin:n},{mergeFields:['adminLogin']});
     if(kn!==ko){const oref=F.doc(F.db,'logins',ko);if(ko==='rich')await F.setDoc(oref,{retired:true});else await F.deleteDoc(oref).catch(()=>{})}},
+  async resetUser(name){const k=name.toLowerCase(),u=S.users[k];if(!u)return;
+    if(!CLOUD){delete S.users[k];save();render();return}
+    if(S.goal&&Array.isArray(S.goal.members)&&S.goal.members.includes('u:'+u.uid))
+      await F.setDoc(F.doc(F.db,'settings','main'),{goal:{...S.goal,members:S.goal.members.map(x=>x==='u:'+u.uid?name:x)}},{mergeFields:['goal']});
+    await F.deleteDoc(F.doc(F.db,'logins',k));await F.deleteDoc(F.doc(F.db,'users',u.uid))},
   async rename(n){const old=me,ko=old.toLowerCase(),kn=n.toLowerCase();
     if(!CLOUD){if(kn!==ko&&S.users[kn])throw {code:'auth/email-already-in-use'};const u=S.users[ko];delete S.users[ko];u.name=n;S.users[kn]=u;
       for(const t of S.tx)if(t.person===old)t.person=n;if(S.colors[old]){S.colors[n]=S.colors[old];delete S.colors[old]}
@@ -530,6 +535,8 @@ document.addEventListener('click',async e=>{
     if(ex)ex.setAttribute('aria-pressed','true');else $('gmList').insertAdjacentHTML('beforeend',gmChip(n,true));$('gmNew').value='';gmInfo();return}
   if(d.pic){try{const src=await D.receipt(d.pic);if(src){$('picImg').src=src;open($('pic'))}else toast('Chek topilmadi')}catch(x){toast('Chekni ochib bo‘lmadi')}return}
   if(d.ok||d.no){const id=d.ok||d.no;await busy(()=>D.setStatus(id,d.ok?'ok':'no'));toast(d.ok?'Tasdiqlandi — balansga qo‘shildi':'Rad etildi',()=>D.setStatus(id,'pending'));return}
+  if(d.reset){const n=d.reset;let ok=true;try{ok=confirm(n+' hisobini tiklaysizmi?\n\nU "'+n+'" logini bilan qayta ro‘yxatdan o‘tib, yangi parol qo‘yadi. To‘lovlari saqlanib qoladi.')}catch(x){}
+    if(!ok)return;await busy(()=>D.resetUser(n));toast(n+' endi "'+n+'" logini bilan qayta ro‘yxatdan o‘tsin');return}
   if(d.del){const x=await busy(()=>D.delTx(d.del));if(x)toast('O‘chirildi',()=>D.restoreTx(x));return}
   if(t.id==='out'){await busy(()=>D.logout());mode='in';render();toast('Chiqdingiz');return}
   if(t.id==='copyNum'){const v=card().num.replace(/\s/g,'');try{if(window.AndroidClip)AndroidClip.copy(v);else await navigator.clipboard.writeText(v);toast('Nusxalandi: '+v)}catch(x){toast('Nusxalab bo‘lmadi — raqamni qo‘lda yozing')}return}
